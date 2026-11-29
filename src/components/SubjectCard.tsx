@@ -19,8 +19,10 @@ interface SubjectCardProps {
   subject: Subject;
   evaluation: SubjectEvaluation;
   progress: ProgressMap;
-  isHighlightedPrereq?: boolean;
-  isHighlightedUnlock?: boolean;
+  hasActiveHover: boolean;
+  isHovered: boolean;
+  isHighlightedPrereq: boolean;
+  isHighlightedUnlock: boolean;
   onSelect: (subject: Subject) => void;
   onHover: (subjectId: string | null) => void;
 }
@@ -35,25 +37,25 @@ const STATUS_STYLES: Record<
   }
 > = {
   acreditada: {
-    card: 'bg-emerald-50/90 border-emerald-400 hover:border-emerald-600 text-emerald-950',
+    card: 'bg-emerald-50/90 dark:bg-emerald-950/45 border-emerald-400 dark:border-emerald-700 hover:border-emerald-600 dark:hover:border-emerald-500 text-emerald-950 dark:text-emerald-100',
     badge: 'bg-emerald-600 text-white',
     label: 'Acreditada',
     Icon: CheckCircle2,
   },
   cursada_aprobada: {
-    card: 'bg-sky-50/90 border-sky-400 hover:border-sky-600 text-sky-950',
+    card: 'bg-sky-50/90 dark:bg-sky-950/45 border-sky-400 dark:border-sky-700 hover:border-sky-600 dark:hover:border-sky-500 text-sky-950 dark:text-sky-100',
     badge: 'bg-sky-500 text-white',
-    label: 'Cursada aprobada',
+    label: 'Cursada',
     Icon: Clock,
   },
   habilitada: {
-    card: 'bg-rose-50/90 border-rose-400 hover:border-rose-600 text-rose-950',
+    card: 'bg-rose-50/90 dark:bg-rose-950/45 border-rose-400 dark:border-rose-700 hover:border-rose-600 dark:hover:border-rose-500 text-rose-950 dark:text-rose-100',
     badge: 'bg-rose-600 text-white',
     label: 'Sin cursar',
     Icon: CircleDot,
   },
   bloqueada: {
-    card: 'bg-orange-50/90 border-orange-300 hover:border-orange-500 text-orange-950 opacity-90',
+    card: 'bg-orange-50/90 dark:bg-orange-950/40 border-orange-300 dark:border-orange-800 hover:border-orange-500 dark:hover:border-orange-600 text-orange-950 dark:text-orange-100',
     badge: 'bg-orange-500 text-white',
     label: 'Bloqueada',
     Icon: Lock,
@@ -61,16 +63,18 @@ const STATUS_STYLES: Record<
 };
 
 const CAMPO_COLORS: Record<string, string> = {
-  CFG: 'bg-violet-100 text-violet-800 border-violet-200',
-  CFE: 'bg-teal-100 text-teal-800 border-teal-200',
-  CPD: 'bg-amber-100 text-amber-800 border-amber-200',
-  UCO: 'bg-fuchsia-100 text-fuchsia-800 border-fuchsia-200',
+  CFG: 'bg-violet-100 dark:bg-violet-950/80 text-violet-800 dark:text-violet-300 border-violet-200 dark:border-violet-800',
+  CFE: 'bg-teal-100 dark:bg-teal-950/80 text-teal-800 dark:text-teal-300 border-teal-200 dark:border-teal-800',
+  CPD: 'bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800',
+  UCO: 'bg-fuchsia-100 dark:bg-fuchsia-950/80 text-fuchsia-800 dark:text-fuchsia-300 border-fuchsia-200 dark:border-fuchsia-800',
 };
 
 export const SubjectCard: React.FC<SubjectCardProps> = ({
   subject,
   evaluation,
   progress,
+  hasActiveHover,
+  isHovered,
   isHighlightedPrereq,
   isHighlightedUnlock,
   onSelect,
@@ -82,11 +86,22 @@ export const SubjectCard: React.FC<SubjectCardProps> = ({
   const entry = progress[subject.id];
   const displayName = getSubjectDisplayName(subject, progress);
 
-  const highlightRing = isHighlightedPrereq
-    ? 'ring-2 ring-indigo-500 ring-offset-1 shadow-md'
-    : isHighlightedUnlock
-      ? 'ring-2 ring-emerald-500 ring-offset-1 shadow-md'
-      : '';
+  const isRelated = isHovered || isHighlightedPrereq || isHighlightedUnlock;
+
+  // Sin cambios de tamaño en hover (cero saltos de layout / parpadeos)
+  let hoverVisualClass = '';
+  if (isHovered) {
+    hoverVisualClass =
+      'ring-2 ring-slate-900 dark:ring-white ring-offset-1 dark:ring-offset-slate-900 shadow-md z-10';
+  } else if (isHighlightedPrereq) {
+    hoverVisualClass =
+      'ring-2 ring-indigo-500 dark:ring-indigo-400 ring-offset-1 dark:ring-offset-slate-900 shadow-md z-10';
+  } else if (isHighlightedUnlock) {
+    hoverVisualClass =
+      'ring-2 ring-emerald-500 dark:ring-emerald-400 ring-offset-1 dark:ring-offset-slate-900 shadow-md z-10';
+  } else if (hasActiveHover && !isRelated) {
+    hoverVisualClass = 'opacity-35';
+  }
 
   return (
     <button
@@ -94,68 +109,72 @@ export const SubjectCard: React.FC<SubjectCardProps> = ({
       onClick={() => onSelect(subject)}
       onMouseEnter={() => onHover(subject.id)}
       onMouseLeave={() => onHover(null)}
-      className={`w-full text-left rounded-xl border-2 p-3 transition-all duration-150 shadow-xs hover:shadow-md cursor-pointer flex flex-col gap-2 ${style.card} ${highlightRing}`}
+      className={`relative w-full text-left rounded-lg border px-2.5 py-2 transition-opacity duration-150 shadow-2xs hover:shadow-sm cursor-pointer flex flex-col gap-1 ${style.card} ${hoverVisualClass}`}
     >
-      {/* Top badges */}
-      <div className="flex items-center justify-between gap-1.5 flex-wrap">
-        <div className="flex items-center gap-1 flex-wrap">
+      {/* Top compact row */}
+      <div className="flex items-center justify-between gap-1.5">
+        <div className="flex items-center gap-1 min-w-0 truncate">
           <span
-            className={`text-[10px] font-bold px-1.5 py-0.5 rounded border ${CAMPO_COLORS[subject.campo]}`}
+            className={`text-[9px] font-bold px-1 py-0.2 rounded border shrink-0 ${CAMPO_COLORS[subject.campo]}`}
           >
             {subject.campo}
           </span>
-          <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-white/80 text-slate-700 border border-slate-200/80">
-            {subject.formato}
-          </span>
-          <span className="text-[10px] text-slate-600 font-medium">
+          <span className="text-[10px] text-slate-600 dark:text-slate-300 truncate">
+            {subject.formato === 'Práctica Docente' ? 'Práctica' : subject.formato} •{' '}
             {subject.regimen === 'Anual' ? 'Anual' : 'Cuat.'} • {subject.hours}h
           </span>
         </div>
 
-        <span
-          className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${style.badge}`}
-        >
-          <StatusIcon className="w-3 h-3" />
-          {style.label}
-        </span>
+        <div className="flex items-center gap-1 shrink-0">
+          {isHighlightedPrereq && (
+            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-indigo-600 text-white">
+              Req.
+            </span>
+          )}
+          {isHighlightedUnlock && (
+            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-600 text-white">
+              Habilita
+            </span>
+          )}
+          <span
+            className={`inline-flex items-center gap-1 text-[9px] font-semibold px-1.5 py-0.5 rounded-full ${style.badge}`}
+          >
+            <StatusIcon className="w-2.5 h-2.5" />
+            {style.label}
+          </span>
+        </div>
       </div>
 
-      {/* Subject Title */}
-      <div className="font-semibold text-sm leading-snug">{displayName}</div>
-
-      {/* Bottom extra badges */}
-      <div className="flex items-center flex-wrap gap-1.5 mt-auto">
-        {subject.isOutOfYear && (
-          <span className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded bg-fuchsia-100 text-fuchsia-800">
-            <Sparkles className="w-3 h-3" />
-            Por fuera de año (3° hab.)
-          </span>
-        )}
-
-        {computedStatus === 'acreditada' && typeof entry?.grade === 'number' && (
-          <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-700 text-white">
-            Nota: {entry.grade}
-          </span>
-        )}
-
-        {evaluation.canTakeLibre && entry?.finalLibre && computedStatus !== 'bloqueada' && (
-          <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300">
-            <FileCheck2 className="w-3 h-3" />
-            Final libre
-          </span>
-        )}
-
-        {isHighlightedPrereq && (
-          <span className="text-[10px] font-bold text-indigo-700 bg-indigo-100 px-1.5 py-0.5 rounded">
-            Requisito previo
-          </span>
-        )}
-
-        {isHighlightedUnlock && (
-          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded">
-            Se desbloquea
-          </span>
-        )}
+      {/* Title + inline persistent badges */}
+      <div className="flex items-baseline justify-between gap-1.5">
+        <span className="font-semibold text-[13px] leading-snug">{displayName}</span>
+        <div className="flex items-center gap-1 shrink-0">
+          {subject.isOutOfYear && (
+            <span
+              className="inline-flex items-center gap-0.5 text-[9px] font-medium px-1 py-0.2 rounded bg-fuchsia-100 dark:bg-fuchsia-950 text-fuchsia-800 dark:text-fuchsia-300"
+              title="Unidad curricular por fuera de año (se cursa desde 3°)"
+            >
+              <Sparkles className="w-2.5 h-2.5" />
+              Opt.
+            </span>
+          )}
+          {computedStatus === 'acreditada' && typeof entry?.grade === 'number' && (
+            <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-emerald-700 text-white">
+              {entry.grade}
+            </span>
+          )}
+          {evaluation.canTakeLibre &&
+            entry?.finalLibre &&
+            computedStatus !== 'bloqueada' && (
+              <span
+                className="inline-flex items-center gap-0.5 text-[9px] font-semibold px-1 py-0.2 rounded bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-300 border border-amber-300 dark:border-amber-700"
+                title="Final libre"
+              >
+                <FileCheck2 className="w-2.5 h-2.5" />
+                Libre
+              </span>
+            )}
+        </div>
       </div>
     </button>
   );

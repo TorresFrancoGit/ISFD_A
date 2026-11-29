@@ -15,8 +15,10 @@ import {
 } from './utils/correlativities';
 import {
   exportProgressJson,
+  loadDarkMode,
   loadProgress,
   parseImportedProgress,
+  saveDarkMode,
   saveProgress,
 } from './utils/storage';
 import { HeaderStats } from './components/HeaderStats';
@@ -32,6 +34,7 @@ const YEARS: Array<{ year: 1 | 2 | 3 | 4; title: string; subtitle: string }> = [
 
 export function App() {
   const [progress, setProgress] = useState<ProgressMap>(() => loadProgress());
+  const [isDark, setIsDark] = useState<boolean>(() => loadDarkMode());
   const [selectedSubject, setSelectedSubject] = useState<Subject | null>(null);
   const [hoveredSubjectId, setHoveredSubjectId] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<ComputedStatus | 'all'>('all');
@@ -44,6 +47,11 @@ export function App() {
   useEffect(() => {
     saveProgress(progress);
   }, [progress]);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', isDark);
+    saveDarkMode(isDark);
+  }, [isDark]);
 
   useEffect(() => {
     if (!toast) return;
@@ -116,9 +124,10 @@ export function App() {
   };
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
+  const hasActiveHover = hoveredSubjectId !== null;
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-100">
+    <div className="min-h-screen flex flex-col bg-slate-100 dark:bg-slate-950 transition-colors">
       <HeaderStats
         stats={stats}
         statusFilter={statusFilter}
@@ -127,6 +136,8 @@ export function App() {
         onCampoFilterChange={setCampoFilter}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
+        isDark={isDark}
+        onToggleDark={() => setIsDark((d) => !d)}
         onExport={handleExport}
         onImport={handleImport}
         onReset={handleReset}
@@ -144,8 +155,8 @@ export function App() {
         </div>
       )}
 
-      <main className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex-1">
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5 items-start">
+      <main className="max-w-[1440px] w-full mx-auto px-3 sm:px-5 py-4 flex-1">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5 items-start">
           {YEARS.map(({ year, title, subtitle }) => {
             const yearSubjects = CURRICULUM_SUBJECTS.filter((s) => s.year === year);
             const accreditedInYear = yearSubjects.filter(
@@ -170,21 +181,24 @@ export function App() {
             return (
               <section
                 key={year}
-                className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex flex-col"
+                className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden flex flex-col"
               >
-                <div className="px-4 py-3 bg-slate-800 text-white flex items-center justify-between">
+                <div className="px-3.5 py-2.5 bg-slate-800 dark:bg-slate-800/90 text-white flex items-center justify-between">
                   <div>
-                    <h2 className="font-bold text-base">{title}</h2>
-                    <p className="text-xs text-slate-300">{subtitle}</p>
+                    <h2 className="font-bold text-sm sm:text-base leading-tight">{title}</h2>
+                    <p className="text-[11px] text-slate-300">{subtitle}</p>
                   </div>
-                  <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-700 text-emerald-300">
+                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-700 text-emerald-300">
                     {accreditedInYear}/{yearSubjects.length}
                   </span>
                 </div>
 
-                <div className="p-3 space-y-2.5">
+                <div
+                  className="p-2 space-y-1.5"
+                  onMouseLeave={() => setHoveredSubjectId(null)}
+                >
                   {filteredSubjects.length === 0 ? (
-                    <p className="text-xs text-slate-400 text-center py-6">
+                    <p className="text-xs text-slate-400 dark:text-slate-500 text-center py-6">
                       Sin materias que coincidan con el filtro.
                     </p>
                   ) : (
@@ -196,6 +210,8 @@ export function App() {
                           subject={subject}
                           evaluation={evaluation}
                           progress={progress}
+                          hasActiveHover={hasActiveHover}
+                          isHovered={hoveredSubjectId === subject.id}
                           isHighlightedPrereq={hoveredRelations.prereqIds.has(subject.id)}
                           isHighlightedUnlock={hoveredRelations.unlockIds.has(subject.id)}
                           onSelect={setSelectedSubject}

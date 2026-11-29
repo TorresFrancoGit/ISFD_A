@@ -32,7 +32,6 @@ export function evaluateSubject(
   const checks: CorrelativeCheckItem[] = [];
   const { correlatives } = subject;
 
-  // 1. Todas las materias de un año con cursada aprobada
   if (correlatives.cursadaAllYear) {
     for (const reqYear of correlatives.cursadaAllYear) {
       const yearSubjects = CURRICULUM_SUBJECTS.filter(
@@ -48,7 +47,6 @@ export function evaluateSubject(
     }
   }
 
-  // 2. Materias específicas con cursada aprobada
   if (correlatives.cursadaAll) {
     for (const reqId of correlatives.cursadaAll) {
       const reqSub = subjectById.get(reqId);
@@ -62,7 +60,6 @@ export function evaluateSubject(
     }
   }
 
-  // 3. Opciones ("Una opción entre: A / B / C") con cursada aprobada
   if (correlatives.cursadaOneOf) {
     for (const group of correlatives.cursadaOneOf) {
       const met = group.some((reqId) => hasCursadaOrAcreditada(reqId, progress));
@@ -81,7 +78,6 @@ export function evaluateSubject(
     }
   }
 
-  // 4. Materias específicas acreditadas (final aprobado)
   if (correlatives.acreditadaAll) {
     for (const reqId of correlatives.acreditadaAll) {
       const reqSub = subjectById.get(reqId);
@@ -107,10 +103,8 @@ export function evaluateSubject(
     computedStatus = canTake ? 'habilitada' : 'bloqueada';
   }
 
-  // Solo Asignaturas admiten condición de Final libre
   const canTakeLibre = subject.formato === 'Asignatura';
 
-  // Calcular qué materias dependen directa o indirectamente (directo) de esta materia
   const unlocksIds = CURRICULUM_SUBJECTS.filter((other) => {
     const c = other.correlatives;
     if (c.cursadaAll?.includes(subject.id)) return true;

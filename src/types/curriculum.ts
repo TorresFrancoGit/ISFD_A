@@ -19,13 +19,9 @@ export type ComputedStatus =
   | 'bloqueada'; // Naranja (no cumple correlativas)
 
 export interface SubjectCorrelatives {
-  /** Materias que requieren al menos cursada aprobada (o acreditada) */
   cursadaAll?: string[];
-  /** Grupos donde basta con tener al menos una de las opciones con cursada aprobada */
   cursadaOneOf?: string[][];
-  /** Requiere todas las materias de ciertos años con cursada aprobada */
   cursadaAllYear?: number[];
-  /** Materias que requieren estar acreditadas (final aprobado) */
   acreditadaAll?: string[];
 }
 
@@ -33,14 +29,12 @@ export interface Subject {
   id: string;
   name: string;
   year: 1 | 2 | 3 | 4;
-  /** Indica si es por fuera de año aunque se curse habitualmente en 3° */
   isOutOfYear?: boolean;
   campo: CampoFormacion;
   regimen: RegimenCursada;
   formato: FormatoMateria;
   hours: number;
   correlatives: SubjectCorrelatives;
-  /** Para UCO y EOI que el instituto define */
   isCustomizable?: boolean;
   suggestedNames?: string[];
 }
