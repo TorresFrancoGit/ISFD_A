@@ -10,6 +10,8 @@ import {
   BookOpen,
   Sun,
   Moon,
+  Printer,
+  X,
 } from 'lucide-react';
 import { CampoFormacion, ComputedStatus } from '../types/curriculum';
 import { CareerStats } from '../utils/correlativities';
@@ -82,6 +84,15 @@ export const HeaderStats: React.FC<HeaderStatsProps> = ({
             >
               {isDark ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5" />}
               <span className="hidden sm:inline">{isDark ? 'Claro' : 'Oscuro'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
+              title="Imprimir o guardar reporte en PDF"
+            >
+              <Printer className="w-4 h-4" />
+              Imprimir
             </button>
             <button
               type="button"
@@ -250,8 +261,18 @@ export const HeaderStats: React.FC<HeaderStatsProps> = ({
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder="Buscar materia..."
-              className="w-full pl-8 pr-3 py-1 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full pl-8 pr-7 py-1 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
             />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => onSearchChange('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                title="Limpiar búsqueda"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
