@@ -36,6 +36,7 @@ export function App() {
   const [progress, setProgress] = useState<ProgressMap>(() => loadProgress());
   const [isDark, setIsDark] = useState<boolean>(() => loadDarkMode());
   const [selectedSubject, setSelectedSubject] = useState<Subject | null>(null);
+  const [modalListSnapshot, setModalListSnapshot] = useState<Subject[]>(CURRICULUM_SUBJECTS);
   const [hoveredSubjectId, setHoveredSubjectId] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<ComputedStatus | 'all'>('all');
   const [campoFilter, setCampoFilter] = useState<CampoFormacion | 'all'>('all');
@@ -68,6 +69,32 @@ export function App() {
   }, [progress]);
 
   const stats = useMemo(() => calculateCareerStats(progress), [progress]);
+
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+
+  const visibleOrderedSubjects = useMemo(() => {
+    return CURRICULUM_SUBJECTS.filter((s) => {
+      const evalSub = evaluations.get(s.id)!;
+      if (statusFilter !== 'all' && evalSub.computedStatus !== statusFilter) {
+        return false;
+      }
+      if (campoFilter !== 'all' && s.campo !== campoFilter) {
+        return false;
+      }
+      if (normalizedQuery) {
+        const name = getSubjectDisplayName(s, progress).toLowerCase();
+        if (!name.includes(normalizedQuery)) return false;
+      }
+      return true;
+    });
+  }, [evaluations, statusFilter, campoFilter, normalizedQuery, progress]);
+
+  const handleOpenSubject = (subject: Subject) => {
+    setModalListSnapshot(
+      visibleOrderedSubjects.length > 0 ? visibleOrderedSubjects : CURRICULUM_SUBJECTS
+    );
+    setSelectedSubject(subject);
+  };
 
   const hoveredRelations = useMemo(() => {
     const prereqIds = new Set<string>();
@@ -123,7 +150,6 @@ export function App() {
     }
   };
 
-  const normalizedQuery = searchQuery.trim().toLowerCase();
   const hasActiveHover = hoveredSubjectId !== null;
 
   return (
@@ -162,20 +188,9 @@ export function App() {
               (s) => evaluations.get(s.id)?.computedStatus === 'acreditada'
             ).length;
 
-            const filteredSubjects = yearSubjects.filter((s) => {
-              const evalSub = evaluations.get(s.id)!;
-              if (statusFilter !== 'all' && evalSub.computedStatus !== statusFilter) {
-                return false;
-              }
-              if (campoFilter !== 'all' && s.campo !== campoFilter) {
-                return false;
-              }
-              if (normalizedQuery) {
-                const name = getSubjectDisplayName(s, progress).toLowerCase();
-                if (!name.includes(normalizedQuery)) return false;
-              }
-              return true;
-            });
+            const filteredSubjects = visibleOrderedSubjects.filter(
+              (s) => s.year === year
+            );
 
             return (
               <section
@@ -213,7 +228,7 @@ export function App() {
                           isHovered={hoveredSubjectId === subject.id}
                           isHighlightedPrereq={hoveredRelations.prereqIds.has(subject.id)}
                           isHighlightedUnlock={hoveredRelations.unlockIds.has(subject.id)}
-                          onSelect={setSelectedSubject}
+                          onSelect={handleOpenSubject}
                           onHover={setHoveredSubjectId}
                         />
                       );
@@ -229,6 +244,7 @@ export function App() {
       {selectedSubject && (
         <SubjectModal
           subject={selectedSubject}
+          subjectList={modalListSnapshot}
           evaluation={evaluations.get(selectedSubject.id)!}
           progress={progress}
           onClose={() => setSelectedSubject(null)}

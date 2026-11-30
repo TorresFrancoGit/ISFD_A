@@ -9,6 +9,8 @@ import {
   ArrowRight,
   FileCheck2,
   Edit3,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import {
   AcademicStatus,
@@ -22,6 +24,7 @@ import { getSubjectDisplayName } from '../utils/correlativities';
 
 interface SubjectModalProps {
   subject: Subject;
+  subjectList: Subject[];
   evaluation: SubjectEvaluation;
   progress: ProgressMap;
   onClose: () => void;
@@ -33,6 +36,7 @@ const subjectMap = new Map(CURRICULUM_SUBJECTS.map((s) => [s.id, s]));
 
 export const SubjectModal: React.FC<SubjectModalProps> = ({
   subject,
+  subjectList,
   evaluation,
   progress,
   onClose,
@@ -52,6 +56,40 @@ export const SubjectModal: React.FC<SubjectModalProps> = ({
     setCustomName(entry.customName ?? '');
     setNotes(entry.notes ?? '');
   }, [subject.id, progress]);
+
+  const activeList = subjectList.length > 0 ? subjectList : CURRICULUM_SUBJECTS;
+  const currentIdx = activeList.findIndex((s) => s.id === subject.id);
+  const effectiveList = currentIdx >= 0 ? activeList : CURRICULUM_SUBJECTS;
+  const effectiveIdx =
+    currentIdx >= 0
+      ? currentIdx
+      : CURRICULUM_SUBJECTS.findIndex((s) => s.id === subject.id);
+
+  const prevSubject = effectiveIdx > 0 ? effectiveList[effectiveIdx - 1] : null;
+  const nextSubject =
+    effectiveIdx >= 0 && effectiveIdx < effectiveList.length - 1
+      ? effectiveList[effectiveIdx + 1]
+      : null;
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+      if (e.key === 'ArrowLeft' && prevSubject) {
+        e.preventDefault();
+        onNavigateSubject(prevSubject);
+      } else if (e.key === 'ArrowRight' && nextSubject) {
+        e.preventDefault();
+        onNavigateSubject(nextSubject);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [prevSubject, nextSubject, onNavigateSubject, onClose]);
 
   const handleStatusChange = (newStatus: AcademicStatus) => {
     const next: SubjectProgress = {
@@ -378,6 +416,47 @@ export const SubjectModal: React.FC<SubjectModalProps> = ({
               className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500"
             />
           </div>
+        </div>
+
+        {/* Carrusel de navegación rápida entre materias */}
+        <div className="px-4 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 flex items-center justify-between gap-2">
+          <button
+            type="button"
+            disabled={!prevSubject}
+            onClick={() => prevSubject && onNavigateSubject(prevSubject)}
+            title={
+              prevSubject
+                ? `Anterior: ${getSubjectDisplayName(prevSubject, progress)}`
+                : 'Primera materia'
+            }
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-xs sm:text-sm font-medium transition cursor-pointer max-w-[42%]"
+          >
+            <ChevronLeft className="w-4 h-4 shrink-0" />
+            <span className="truncate">
+              {prevSubject ? getSubjectDisplayName(prevSubject, progress) : 'Anterior'}
+            </span>
+          </button>
+
+          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
+            {effectiveIdx + 1} / {effectiveList.length}
+          </span>
+
+          <button
+            type="button"
+            disabled={!nextSubject}
+            onClick={() => nextSubject && onNavigateSubject(nextSubject)}
+            title={
+              nextSubject
+                ? `Siguiente: ${getSubjectDisplayName(nextSubject, progress)}`
+                : 'Última materia'
+            }
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-xs sm:text-sm font-medium transition cursor-pointer max-w-[42%]"
+          >
+            <span className="truncate">
+              {nextSubject ? getSubjectDisplayName(nextSubject, progress) : 'Siguiente'}
+            </span>
+            <ChevronRight className="w-4 h-4 shrink-0" />
+          </button>
         </div>
       </div>
     </div>
