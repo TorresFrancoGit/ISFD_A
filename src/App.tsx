@@ -24,7 +24,7 @@ import {
 import { HeaderStats } from './components/HeaderStats';
 import { SubjectCard } from './components/SubjectCard';
 import { SubjectModal } from './components/SubjectModal';
-
+// Prueba
 const YEARS: Array<{ year: 1 | 2 | 3 | 4; title: string; subtitle: string }> = [
   { year: 1, title: '1° Año', subtitle: '672 hs reloj' },
   { year: 2, title: '2° Año', subtitle: '736 hs reloj' },
@@ -146,9 +146,8 @@ export function App() {
       {toast && (
         <div className="fixed bottom-4 right-4 z-50">
           <div
-            className={`px-4 py-2.5 rounded-xl shadow-lg text-sm font-medium text-white ${
-              toast.type === 'ok' ? 'bg-emerald-600' : 'bg-rose-600'
-            }`}
+            className={`px-4 py-2.5 rounded-xl shadow-lg text-sm font-medium text-white ${toast.type === 'ok' ? 'bg-emerald-600' : 'bg-rose-600'
+              }`}
           >
             {toast.message}
           </div>
